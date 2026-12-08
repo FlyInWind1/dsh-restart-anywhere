@@ -75,6 +75,15 @@ const tick = () => new Promise(r => setTimeout(r, 20))
   assert.deepStrictEqual([...m.tools.keys()], ['root'])
   assert.strictEqual(m.tools.get('root').name, 'dsh_restart')
 }
+{ // hosts without roots(): list() includes subagents, filtered by origin
+  const m = mount()
+  delete m.ctx.agents.roots
+  const root = { ...m.agentOf('r'), session: { id: 'r', header: {} } }
+  const sub = { ...m.agentOf('c'), session: { id: 'c', header: { origin: 'subagent' } } }
+  m.ctx.agents.list = () => [root, sub]
+  for (const agent of [root, sub]) m.listeners['agent/created']({ agent })
+  assert.deepStrictEqual([...m.tools.keys()], ['r'])
+}
 { // a refused restart throws and leaves no wake file behind
   const m = mount({ roots: [] })
   const a = m.agentOf('s1'); m.ctx.agents.roots = () => [a]; m.listeners['agent/created']({ agent: a })
